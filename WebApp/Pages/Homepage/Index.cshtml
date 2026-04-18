@@ -1,0 +1,217 @@
+﻿@page
+@model WebApp.Pages.Homepage.IndexModel
+@{
+    ViewData["Title"] = "Trang Chủ";
+}
+
+<style>
+    /* Premium UI Styles */
+    .hero-banner {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 40px 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 1.5rem;
+        border-left: 4px solid #e74c3c;
+        padding-left: 10px;
+        margin-bottom: 20px;
+        color: #2c3e50;
+    }
+
+    /* Novel Card Styling */
+    .novel-card {
+        border: none;
+        border-radius: 8px;
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .novel-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+    .novel-cover-wrapper {
+        position: relative;
+        padding-top: 140%; /* Enforces consistent aspect ratio */
+        overflow: hidden;
+    }
+
+    .novel-cover {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .novel-badges {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .badge-custom {
+        font-size: 0.7rem;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-transform: uppercase;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .novel-info {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .novel-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 8px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-decoration: none;
+    }
+
+        .novel-title:hover {
+            color: #e74c3c;
+        }
+
+    .novel-stats {
+        font-size: 0.85rem;
+        color: #7f8c8d;
+        margin-top: auto;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    /* List Item Styling for New Novels */
+    .novel-list-item {
+        background: #fff;
+        border-radius: 8px;
+        padding: 12px 15px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        transition: background-color 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+        .novel-list-item:hover {
+            background: #f8f9fa;
+        }
+</style>
+
+<div class="container mt-4">
+    <div class="hero-banner text-center">
+        <h1 class="fw-bold mb-3">Chào mừng đến với Suu Truyện</h1>
+        <p class="lead mb-0">Khám phá hàng ngàn đầu truyện hấp dẫn được cập nhật liên tục mỗi ngày.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">🔥 Truyện Hot</h2>
+        <div class="col-4 col-md-3 col-lg-2">
+            <select class="form-select form-select-sm" aria-label="Lọc truyện">
+                <option selected>Tất cả thể loại</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.CateId">@category.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-3">
+        @foreach (var book in Model.Books)
+        {
+            <div class="col">
+                <div class="novel-card">
+                    <a asp-page="/Homepage/BookDetail" asp-route-id="@book.BookId" class="text-decoration-none">
+                        <div class="novel-cover-wrapper">
+                            <img src="@(book.Img)" alt="@book.Title" class="novel-cover" loading="lazy">
+                            <div class="novel-badges">
+                                @if (book.Status == "Full")
+                                {
+                                    <span class="badge bg-success badge-custom">Full</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-primary badge-custom">Updating</span>
+                                }
+                                <span class="badge bg-danger badge-custom">Hot</span>
+                            </div>
+                        </div>
+                        <div class="novel-info">
+                            <div class="novel-title" title="@book.Title">@book.Title</div>
+                            <div class="novel-stats">
+                                <span><i class="fa-solid fa-eye me-1"></i>@book.View</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-12 col-lg-8">
+            <h2 class="section-title">⚡ Truyện Mới Cập Nhật</h2>
+            <div class="d-flex flex-column">
+                @foreach (var newBook in Model.NewBooks)
+                {
+                    <div class="novel-list-item">
+                        <div class="d-flex align-items-center flex-grow-1 overflow-hidden pe-3">
+                            <i class="fa-solid fa-book-open text-primary me-3"></i>
+                            <a asp-page="/Homepage/BookDetail" asp-route-id="@newBook.BookId" class="text-decoration-none text-dark fw-bold text-truncate" title="@newBook.Title">
+                                @newBook.Title
+                            </a>
+                            <span class="badge bg-info ms-2">New</span>
+                        </div>
+
+                        <div class="text-end" style="min-width: 120px;">
+                            @if (newBook.LatestChapter != null)
+                            {
+                                <a asp-page="/Homepage/Chapter" asp-route-id="@newBook.LatestChapter.ChapterId" asp-route-bookId="@newBook.BookId" class="text-decoration-none text-danger small fw-bold">
+                                    Chương @newBook.LatestChapter.NumberChapter
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4 mt-4 mt-lg-0">
+            <div class="bg-light rounded p-4 h-100 border">
+                <h4 class="fw-bold text-center text-muted mt-5">Khu vực Sidebar</h4>
+                <p class="text-center text-muted small">Có thể thêm Bảng Xếp Hạng hoặc Truyện Đang Đọc vào đây</p>
+            </div>
+        </div>
+    </div>
+</div>

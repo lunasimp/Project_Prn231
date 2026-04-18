@@ -1,0 +1,174 @@
+﻿@page
+@model WebApp.Pages.Homepage.BookDetailModel
+@{
+    ViewData["Title"] = "Chi tiết truyện";
+}
+
+<input type="hidden" id="story_slug" value="nang-khong-muon-lam-hoang-hau">
+
+<div class="row align-items-start mt-4">
+    <div class="col-12 col-md-8 col-lg-9">
+        <div class="bg-white p-4 rounded shadow-sm mb-4">
+            <div class="head-title-global d-flex justify-content-between mb-4 border-bottom pb-2">
+                <h2 class="mb-0 fs-4 fw-bold">Thông tin truyện</h2>
+            </div>
+
+            <div class="story-detail">
+                <div class="row align-items-start">
+                    <div class="col-12 col-md-4 col-lg-3 text-center mb-3">
+                        <img id="book-img" class="img-fluid rounded shadow" style="object-fit: cover; width: 100%; max-width: 200px; height: 300px;" loading="lazy">
+                        <a id="report-link" class="btn btn-outline-danger btn-sm mt-3 w-100 d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-flag me-2"></i> Báo cáo
+                        </a>
+                    </div>
+
+                    <div class="col-12 col-md-8 col-lg-9">
+                        <h3 id="book-title" class="fw-bold text-primary mb-3">Đang tải...</h3>
+
+                        <div class="rate-story mb-3 p-2 bg-light rounded d-inline-block">
+                            <div class="rate-story__holder d-inline-block me-2" id="rate-stars"></div>
+                            <small class="text-muted">
+                                <span id="rate-point" class="fw-bold text-dark">0</span>/5 từ
+                                <span id="rate-time" class="fw-bold text-dark">0</span> lượt
+                            </small>
+                        </div>
+
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-2"><strong><i class="fa-solid fa-pen-nib me-2"></i>Tác giả:</strong> <span id="book-author" class="text-dark">Đang cập nhật</span></li>
+                            <li class="mb-2"><strong><i class="fa-solid fa-tags me-2"></i>Thể loại:</strong> <span id="book-genres" class="text-dark">Đang cập nhật</span></li>
+                            <li class="mb-2"><strong><i class="fa-solid fa-eye me-2"></i>Lượt xem:</strong> <span id="book-views" class="text-info">0</span></li>
+                            <li class="mb-2"><strong><i class="fa-solid fa-signal me-2"></i>Trạng thái:</strong> <span id="book-status" class="badge bg-success">Đang cập nhật</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <h5 class="fw-bold border-bottom pb-2">Giới thiệu</h5>
+                    <div class="story-detail__top--desc text-muted lh-lg" style="max-height: none;" id="book-detail">
+                        Đang tải nội dung...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-4 rounded shadow-sm">
+            <h5 id="chapter-count" class="fw-bold border-bottom pb-2 mb-3">Danh sách chương</h5>
+            <ul id="chapter-list" class="list-group list-group-flush">
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4 col-lg-3">
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // 1. Get the book ID from the URL (e.g., ?id=1)
+        const urlParams = new URLSearchParams(window.location.search);
+        const bookId = urlParams.get('id') || '@Model.BookId';
+        const userId = '@(Model.UserId ?? "-1")';
+
+        // 2. Function to increase the view count
+        async function incrementViewCount(id) {
+            try {
+                const response = await fetch(`https://localhost:7186/api/books/increment-view/${id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (!response.ok) throw new Error('Failed to increment view count');
+            } catch (error) {
+                console.error('Error incrementing view:', error);
+            }
+        }
+
+        // 3. Function to fetch the book data from the API
+        async function fetchBookDetails(id) {
+            try {
+                const response = await fetch(`https://localhost:7186/api/books/${id}`);
+                if (!response.ok) {
+                    document.getElementById('book-title').textContent = "Lỗi: Không tìm thấy truyện";
+                    return;
+                }
+                const book = await response.json();
+                renderBookDetails(book);
+            } catch (error) {
+                console.error('Error fetching details:', error);
+                document.getElementById('book-title').textContent = "Lỗi kết nối máy chủ";
+            }
+        }
+
+        // 4. Function to map the API data to the HTML elements
+        function renderBookDetails(book) {
+            // Images & Links
+            document.getElementById('book-img').src = book.img || '/images/placeholder.jpg';
+            document.getElementById('book-img').alt = book.title;
+            document.getElementById('report-link').href = `/UserReport/Index?bookId=${book.bookId}`;
+
+            // Text Info
+            document.getElementById('book-title').textContent = book.title;
+            document.getElementById('book-author').textContent = book.author || 'Đang cập nhật';
+            document.getElementById('book-genres').textContent = book.genres || 'Đang cập nhật';
+            document.getElementById('book-views').textContent = book.view || 0;
+            document.getElementById('book-status').textContent = book.status || 'Đang cập nhật';
+            document.getElementById('book-detail').textContent = book.detail || 'Chưa có thông tin giới thiệu.';
+
+            // Ratings
+            document.getElementById('rate-point').textContent = book.ratePoint || 0;
+            document.getElementById('rate-time').textContent = book.rateTime || 0;
+
+            // Render Stars
+            const rateStars = document.getElementById('rate-stars');
+            rateStars.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                const star = document.createElement('a');
+                star.href = `/Rate/Rating?point=${i}&bookId=${book.bookId}&userId=${userId}`;
+                const img = document.createElement('img');
+                img.src = i <= (book.ratePoint || 0) ? '/images/star-on.png' : '/images/star-off.png';
+                img.alt = i.toString();
+                img.style.width = "20px"; // Ensure stars aren't massive
+                star.appendChild(img);
+                rateStars.appendChild(star);
+            }
+
+            // Render Chapters
+            const chapterList = document.getElementById('chapter-list');
+            chapterList.innerHTML = '';
+            if (book.chapters && book.chapters.length > 0) {
+                document.getElementById('chapter-count').textContent = `Danh sách chương (${book.chapters.length})`;
+                book.chapters.forEach(chapter => {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item px-0'; // Clean bootstrap styling
+                    const a = document.createElement('a');
+                    a.href = `/Homepage/Chapter?id=${chapter.chapterId}&bookId=${book.bookId}`;
+                    a.className = 'text-decoration-none text-dark hover-title d-block';
+                    a.textContent = `Chương ${chapter.numberChapter}: ${chapter.chapterName}`;
+                    li.appendChild(a);
+                    chapterList.appendChild(li);
+                });
+            } else {
+                document.getElementById('chapter-count').textContent = 'Danh sách chương (0)';
+                chapterList.innerHTML = '<li class="list-group-item text-muted px-0">Truyện chưa có chương nào.</li>';
+            }
+        }
+
+        // 5. Run this when the page first loads
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (bookId && bookId !== '') {
+                // Handle views using localStorage
+                const viewedBooks = JSON.parse(localStorage.getItem('viewedBooks') || '{}');
+                const now = Date.now();
+
+                await incrementViewCount(bookId);
+                viewedBooks[bookId] = now;
+                localStorage.setItem('viewedBooks', JSON.stringify(viewedBooks));
+
+                // Fetch the actual book data
+                await fetchBookDetails(bookId);
+            } else {
+                document.getElementById('book-title').textContent = "Lỗi: Không tìm thấy ID truyện trên URL";
+            }
+        });
+    </script>
+}
